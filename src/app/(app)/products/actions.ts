@@ -31,7 +31,7 @@ export async function addProduct(formData: FormData) {
       cost: 0,
       low_stock_threshold: 5,
       active: true,
-    }).select("id,name,price,category,image_url,stock_quantity,description,supplier_id,total_stock_value").single();
+    }).select("id,name,price,category,image_url,stock_quantity,description,supplier_id,total_stock_value,created_at").single();
     if (error) throw error;
     revalidatePath("/products");
     return { data, error: null };
@@ -60,7 +60,7 @@ export async function updateProduct(formData: FormData) {
       description: String(formData.get("description") || "").trim() || null,
       stock_quantity: Number(formData.get("stock")),
       image_url: String(formData.get("image_url") || "") || null,
-    }).eq("id", productId).select("id,name,price,category,image_url,stock_quantity,description,supplier_id,total_stock_value").single();
+    }).eq("id", productId).select("id,name,price,category,image_url,stock_quantity,description,supplier_id,total_stock_value,created_at").single();
     if (error) throw error;
     revalidatePath("/products");
     return { data, error: null };

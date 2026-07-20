@@ -16,14 +16,14 @@ export default async function ModelPage({ params, searchParams }: { params: Prom
     const productData = modelPages.products;
     const supabase = await createClient();
     const [productsResult, suppliersResult] = await Promise.all([
-      (supabase as any).from("products").select("id,name,price,category,image_url,stock_quantity,description,supplier_id").order("created_at", { ascending: false }),
+      (supabase as any).from("products").select("id,name,price,category,image_url,stock_quantity,description,supplier_id,created_at").order("created_at", { ascending: false }),
       (supabase as any).from("suppliers").select("id,name").order("name"),
     ]);
-    const products = (productsResult.data || []) as Pick<Product, "id" | "name" | "price" | "category" | "image_url" | "stock_quantity" | "description" | "supplier_id">[];
+    const products = (productsResult.data || []) as Pick<Product, "id" | "name" | "price" | "category" | "image_url" | "stock_quantity" | "description" | "supplier_id" | "created_at">[];
     const suppliers = (suppliersResult.data || []) as Pick<Supplier, "id" | "name">[];
     const supplierOptions = (suppliers || []).map(supplier => ({ id: supplier.id, name: supplier.name }));
     const supplierNames = new Map(supplierOptions.map(supplier => [supplier.id, supplier.name]));
-    const initialRows = (products || []).map(product => ({ id: product.id, item: product.name, price: Number(product.price), category: product.category as ProductCategory, imageUrl: product.image_url || undefined, stock: product.stock_quantity, supplierId: product.supplier_id, supplier: product.supplier_id ? supplierNames.get(product.supplier_id) : undefined, description: product.description || "" }));
+    const initialRows = (products || []).map(product => ({ id: product.id, item: product.name, price: Number(product.price), category: product.category as ProductCategory, imageUrl: product.image_url || undefined, stock: product.stock_quantity, supplierId: product.supplier_id, supplier: product.supplier_id ? supplierNames.get(product.supplier_id) : undefined, description: product.description || "", createdAt: product.created_at }));
     const initialError = productsResult.error?.message || suppliersResult.error?.message || "";
     return <main className="page data-page products-page"><PageHeading title={productData.title} description={productData.description} action=""/><ProductInventory initialRows={initialRows} supplierOptions={supplierOptions} initiallyOpen={query.new === "true"} initialError={initialError}/></main>;
   }

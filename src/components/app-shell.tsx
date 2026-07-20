@@ -9,6 +9,7 @@ const links: { label: string; href: string; icon: IconName }[] = [
   { label: "Dashboard", href: "/dashboard", icon: "dashboard" }, { label: "Products", href: "/products", icon: "box" },
   { label: "Customers", href: "/customers", icon: "users" }, { label: "Suppliers", href: "/suppliers", icon: "supplier" },
   { label: "Orders", href: "/orders", icon: "order" }, { label: "Customer Summary", href: "/customer-summary", icon: "summary" },
+  { label: "Financial Reports", href: "/financial-reports", icon: "reports" },
   { label: "Expenses", href: "/expenses", icon: "expense" }, { label: "Equipment", href: "/equipment", icon: "equipment" },
   { label: "Business Info", href: "/business-info", icon: "business" }, { label: "To-do", href: "/todos", icon: "todo" },
 ];

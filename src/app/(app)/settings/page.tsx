@@ -1,2 +1,9 @@
 import { PageHeading } from "@/components/page-heading";
-export default function SettingsPage() { return <main className="page data-page"><PageHeading title="Settings" description="Make ManageMate feel like your own." action="Save changes"/><section className="card settings-card"><h3>Business profile</h3><p>These details appear across your workspace and documents.</p><div className="settings-grid"><label>Business name<input defaultValue="Dar Atelier"/></label><label>Currency<select defaultValue="BHD"><option value="BHD">BHD — Bahraini Dinar</option><option>USD — US Dollar</option></select></label><label>Owner email<input defaultValue="owner@daratelier.com"/></label><label>Revenue target<input defaultValue="10,000.000"/></label></div><button className="primary">Save changes</button></section></main>; }
+import { SettingsForm } from "@/components/settings-form";
+import { createClient } from "@/lib/supabase/server";
+
+export default async function SettingsPage() {
+  const supabase = await createClient();
+  const { data, error } = await (supabase as any).from("organizations").select("id,name,currency,revenue_target,email").limit(1).maybeSingle();
+  return <main className="page data-page settings-page"><PageHeading title="Settings" description="Make ManageMate feel like your own." action=""/>{error && <p className="inventory-error">Settings could not be loaded: {error.message}</p>}<SettingsForm initialData={data || null}/></main>;
+}
