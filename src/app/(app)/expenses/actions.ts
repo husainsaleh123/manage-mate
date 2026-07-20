@@ -1,0 +1,11 @@
+"use server";
+
+import { revalidatePath } from "next/cache";
+import { createClient } from "@/lib/supabase/server";
+
+async function organization() { const supabase = await createClient(); const { data: member } = await (supabase as any).from("memberships").select("organization_id").limit(1).maybeSingle(); if (member) return { supabase, id: member.organization_id as string }; const { data, error } = await supabase.rpc("ensure_workspace"); if (error) throw new Error("Workspace could not be created."); return { supabase, id: data as string }; }
+function values(form: FormData) { const name = String(form.get("name") || "").trim(), amount = Number(form.get("amount")); if (!name) throw new Error("Expense name is required."); if (!Number.isFinite(amount) || amount < 0) throw new Error("Enter a valid expense amount."); return { name, amount, notes: String(form.get("notes") || "").trim() || null }; }
+const fields = "id,name,amount,notes,created_at";
+export async function addExpense(form: FormData) { try { const { supabase, id } = await organization(); const { data, error } = await (supabase as any).from("expenses").insert({ organization_id: id, ...values(form) }).select(fields).single(); if (error) throw error; revalidatePath("/expenses"); revalidatePath("/dashboard"); return { data, error: null }; } catch (error) { return { data: null, error: error instanceof Error ? error.message : "Expense could not be saved." }; } }
+export async function updateExpense(form: FormData) { try { const supabase = await createClient(); const { data, error } = await (supabase as any).from("expenses").update(values(form)).eq("id", String(form.get("id"))).select(fields).single(); if (error) throw error; revalidatePath("/expenses"); revalidatePath("/dashboard"); return { data, error: null }; } catch (error) { return { data: null, error: error instanceof Error ? error.message : "Expense could not be updated." }; } }
+export async function deleteExpense(id: string) { const supabase = await createClient(); const { error } = await (supabase as any).from("expenses").delete().eq("id", id); if (error) return { error: error.message }; revalidatePath("/expenses"); revalidatePath("/dashboard"); return { error: null }; }
