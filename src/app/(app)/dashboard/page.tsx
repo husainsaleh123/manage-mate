@@ -9,11 +9,17 @@ const money = (currency: string, value: number) => `${currency === "BHD" ? "BD" 
 export default async function DashboardPage() {
   const supabase = await createClient();
   const db = supabase as any;
-  const [organizationResult, ordersResult, expensesResult] = await Promise.all([
+  const loadDashboard = () => Promise.all([
     db.from("organizations").select("name,currency,revenue_target").limit(1).maybeSingle(),
     db.from("orders").select("id,total,status,order_date").neq("status", "cancelled"),
     db.from("expenses").select("id,name,amount,created_at").order("created_at", { ascending: false }),
   ]);
+  let [organizationResult, ordersResult, expensesResult] = await loadDashboard();
+  const clockSkewError = [organizationResult.error, ordersResult.error, expensesResult.error].some(error => error?.message?.toLowerCase().includes("jwt issued at future"));
+  if (clockSkewError) {
+    const { error: refreshError } = await supabase.auth.refreshSession();
+    if (!refreshError) [organizationResult, ordersResult, expensesResult] = await loadDashboard();
+  }
   const orders = ordersResult.data || [];
   const revenue = orders.reduce((sum: number, order: any) => sum + Number(order.total), 0);
   const expenses = (expensesResult.data || []).reduce((sum: number, expense: any) => sum + Number(expense.amount), 0);
