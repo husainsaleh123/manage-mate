@@ -15,18 +15,18 @@ export interface Database {
       todos: { Row: Todo; Insert: Omit<Todo, "id" | "created_at" | "updated_at">; Update: Partial<Todo>; Relationships: [] };
     };
     Views: Record<string, never>;
-    Functions: { ensure_workspace: { Args: Record<string, never>; Returns: string }; renumber_invoices: { Args: { org_id: string }; Returns: undefined } };
+    Functions: { ensure_workspace: { Args: Record<string, never>; Returns: string }; renumber_invoices: { Args: { org_id: string }; Returns: undefined }; delete_and_renumber_invoice: { Args: { p_invoice_id: string }; Returns: { id: string; order_number: string }[] } };
     Enums: { member_role: "owner" | "admin" | "staff"; order_status: "draft" | "pending" | "processing" | "ready" | "delivered" | "cancelled" };
     CompositeTypes: Record<string, never>;
   };
 }
 
-export interface Organization { id: string; name: string; currency: string; revenue_target: number; logo_url: string | null; address: string | null; email: string | null; phone: string | null; tax_rate: number; expense_categories: Json; units: Json; employees: Json; created_at: string }
+export interface Organization { id: string; name: string; commercial_registration: string; currency: string; revenue_target: number; logo_url: string | null; address: string | null; email: string | null; phone: string | null; tax_rate: number; expense_categories: Json; units: Json; employees: Json; created_at: string }
 export interface Membership { id: string; organization_id: string; user_id: string; role: "owner" | "admin" | "staff"; created_at: string }
 interface BaseRecord { id: string; organization_id: string; created_at: string; updated_at: string }
 export type ProductCategory = "Tools" | "Machines" | "Minerals" | "Weighing Scales" | "Plastic" | "Beeds" | "Gemstones";
 export interface Product extends BaseRecord { name: string; sku: string | null; category: ProductCategory; image_url: string | null; description: string | null; price: number; cost: number; stock_quantity: number; total_stock_value: number; low_stock_threshold: number; supplier_id: string | null; active: boolean }
-export interface Customer extends BaseRecord { name: string; email: string | null; phone: string | null; address: string | null; status: "Active" | "Inactive"; notes: string | null }
+export interface Customer extends BaseRecord { name: string; email: string | null; phone: string | null; address: string | null; vat_rate: number; status: "Active" | "Inactive"; notes: string | null }
 export interface Supplier extends BaseRecord { name: string; location: string | null; contact_name: string | null; email: string | null; phone: string | null; rating: number | null; category: string | null; notes: string | null }
 export interface Order extends BaseRecord { order_number: string; customer_id: string; status: Database["public"]["Enums"]["order_status"]; order_date: string; due_date: string | null; subtotal: number; discount: number; total: number; amount_paid: number; balance_due: number; payment_method: "Cash" | "BenefitPay" | "Cheque"; notes: string | null }
 export interface OrderItem { id: string; order_id: string; product_id: string | null; description: string; quantity: number; unit_price: number; discount: number; line_total: number; created_at: string }

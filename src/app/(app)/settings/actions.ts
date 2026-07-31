@@ -23,3 +23,20 @@ export async function saveSettings(form: FormData) {
     return { data, error: null };
   } catch (error) { return { data: null, error: error instanceof Error ? error.message : "Settings could not be saved." }; }
 }
+
+export async function changePassword(form: FormData) {
+  try {
+    const password = String(form.get("password") || "");
+    const confirmation = String(form.get("password_confirmation") || "");
+    if (password.length < 8) throw new Error("Use at least 8 characters for your new password.");
+    if (password !== confirmation) throw new Error("The password confirmation does not match.");
+    const supabase = await createClient();
+    const { data: { user }, error: userError } = await supabase.auth.getUser();
+    if (userError || !user) throw new Error("Your session has expired. Sign in again before changing your password.");
+    const { error } = await supabase.auth.updateUser({ password });
+    if (error) throw error;
+    return { error: null };
+  } catch (error) {
+    return { error: error instanceof Error ? error.message : "Password could not be changed." };
+  }
+}

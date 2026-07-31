@@ -3,6 +3,7 @@
 import { FormEvent, useEffect, useMemo, useState } from "react";
 import { Icon } from "./icons";
 import { addProduct as addProductRecord, deleteProduct, updateProduct } from "@/app/(app)/products/actions";
+import { DraftHint, useFormDraft } from "@/lib/use-form-draft";
 
 export const PRODUCT_CATEGORIES = ["Tools", "Machines", "Minerals", "Weighing Scales", "Plastic", "Beeds", "Gemstones"] as const;
 
@@ -37,6 +38,7 @@ export function ProductInventory({ initialRows, supplierOptions, initiallyOpen =
   const [rows, setRows] = useState(initialRows);
   const [open, setOpen] = useState(initiallyOpen);
   const [pendingRemoval, setPendingRemoval] = useState<{ product: ProductEntry; index: number } | null>(null);
+  const [viewingImage, setViewingImage] = useState<ProductEntry | null>(null);
   const [editing, setEditing] = useState<ProductEntry | null>(null);
   const [editPrice, setEditPrice] = useState("0");
   const [editStock, setEditStock] = useState("10");
@@ -47,6 +49,10 @@ export function ProductInventory({ initialRows, supplierOptions, initiallyOpen =
   const [page, setPage] = useState(1);
   const [storageError, setStorageError] = useState(initialError);
   const [saving, setSaving] = useState(false);
+  const draft = useFormDraft("manage-mate:draft:product", open, values => {
+    if (values.price !== undefined) setPrice(values.price);
+    if (values.stock !== undefined) setStock(values.stock);
+  });
   const total = useMemo(() => (Number(price) || 0) * (Number(stock) || 0), [price, stock]);
   const visibleRows = useMemo(() => {
     const query = search.trim().toLocaleLowerCase();
@@ -68,6 +74,12 @@ export function ProductInventory({ initialRows, supplierOptions, initiallyOpen =
   const paginatedRows = visibleRows.slice((page - 1) * PRODUCTS_PER_PAGE, page * PRODUCTS_PER_PAGE);
   useEffect(() => { setPage(1); }, [search, sort]);
   useEffect(() => { if (page > pageCount) setPage(pageCount); }, [page, pageCount]);
+  useEffect(() => {
+    if (!viewingImage) return;
+    const closeOnEscape = (event: KeyboardEvent) => { if (event.key === "Escape") setViewingImage(null); };
+    document.addEventListener("keydown", closeOnEscape);
+    return () => document.removeEventListener("keydown", closeOnEscape);
+  }, [viewingImage]);
 
   function closeModal() {
     setOpen(false);
@@ -92,6 +104,7 @@ export function ProductInventory({ initialRows, supplierOptions, initiallyOpen =
     const supplierId = result.data.supplier_id;
     setRows(current => [{ id: result.data.id, item: result.data.name, price: Number(result.data.price), category: result.data.category, imageUrl: result.data.image_url || DEFAULT_IMAGE, stock: result.data.stock_quantity, supplierId, supplier: supplierOptions.find(option => option.id === supplierId)?.name, description: result.data.description || "", createdAt: result.data.created_at }, ...current]);
     setStorageError("");
+    draft.clearDraft();
     formElement.reset();
     setPrice("0");
     setStock("10");
@@ -136,20 +149,29 @@ export function ProductInventory({ initialRows, supplierOptions, initiallyOpen =
     <div className="data-toolbar"><div className="local-search"><Icon name="search" size={18}/><input type="search" placeholder="Search products…" value={search} onChange={event => setSearch(event.target.value)} aria-label="Search products"/></div><label className="product-sort"><span>Sort products</span><select value={sort} onChange={event => setSort(event.target.value as SortOption)}><option value="newest">Newest first</option><option value="oldest">Oldest first</option><option value="price-low">Price: low to high</option><option value="price-high">Price: high to low</option><option value="category">Category: A–Z</option></select></label><span>{visibleRows.length}{search.trim() ? ` of ${rows.length}` : ""} records</span></div>
     {storageError && <p className="inventory-error" role="alert">{storageError}</p>}
     <section className="card data-card"><div className="table-wrap"><table><thead><tr><th>Item</th><th>Image</th><th>Price</th><th>Category</th><th>Supplier</th><th>Stock value</th><th>Stock Value</th><th className="description-heading">Description</th><th/></tr></thead><tbody>
-      {paginatedRows.map(({ product: row, index }) => <tr key={row.id}><td><div className="primary-cell"><b>{row.item}</b></div></td><td><img className="product-image" src={row.imageUrl || DEFAULT_IMAGE} alt=""/></td><td><b>{money(row.price)}</b></td><td>{row.category}</td><td>{row.supplier || "—"}</td><td>{row.stock} units</td><td><b>{money(row.stock * row.price)}</b></td><td><span className="product-description" title={row.description}>{row.description || "—"}</span></td><td><div className="row-actions"><button className="edit-product" type="button" onClick={() => beginEditing(row)} aria-label={`Edit ${row.item}`} title="Edit product"><Icon name="edit" size={17}/></button><button className="delete-product" type="button" onClick={() => setPendingRemoval({ product: row, index })} aria-label={`Remove ${row.item}`} title="Remove product"><Icon name="trash" size={17}/></button></div></td></tr>)}
+      {paginatedRows.map(({ product: row, index }) => <tr key={row.id}><td><div className="primary-cell"><b>{row.item}</b></div></td><td><button className="product-image-button" type="button" onClick={() => setViewingImage(row)} aria-label={`View full-size image of ${row.item}`} title="View full-size image"><img className="product-image" src={row.imageUrl || DEFAULT_IMAGE} alt={row.item}/></button></td><td><b>{money(row.price)}</b></td><td>{row.category}</td><td>{row.supplier || "—"}</td><td>{row.stock} units</td><td><b>{money(row.stock * row.price)}</b></td><td><span className="product-description" title={row.description}>{row.description || "—"}</span></td><td><div className="row-actions"><button className="edit-product" type="button" onClick={() => beginEditing(row)} aria-label={`Edit ${row.item}`} title="Edit product"><Icon name="edit" size={17}/></button><button className="delete-product" type="button" onClick={() => setPendingRemoval({ product: row, index })} aria-label={`Remove ${row.item}`} title="Remove product"><Icon name="trash" size={17}/></button></div></td></tr>)}
       {!visibleRows.length && <tr><td className="empty-products" colSpan={9}>{rows.length ? `No products match “${search.trim()}”.` : "No products in your inventory."}</td></tr>}
     </tbody></table></div></section>
     {visibleRows.length > 0 && <nav className="invoice-pagination product-pagination" aria-label="Product pages"><span>Showing {(page - 1) * PRODUCTS_PER_PAGE + 1}–{Math.min(page * PRODUCTS_PER_PAGE, visibleRows.length)} of {visibleRows.length}</span><div><button className="secondary" type="button" disabled={page === 1} onClick={() => setPage(current => current - 1)}>Previous</button><b>Page {page} of {pageCount}</b><button className="secondary" type="button" disabled={page === pageCount} onClick={() => setPage(current => current + 1)}>Next</button></div></nav>}
 
-    {open && <div className="modal-backdrop" onMouseDown={event => event.target === event.currentTarget && closeModal()}><form className="modal product-modal" onSubmit={addProduct}>
+    {viewingImage && <div className="modal-backdrop product-image-backdrop" role="dialog" aria-modal="true" aria-label={`${viewingImage.item} image`} onMouseDown={event => event.target === event.currentTarget && setViewingImage(null)}>
+      <figure className="product-image-viewer">
+        <button type="button" className="modal-close" onClick={() => setViewingImage(null)} aria-label="Close image">×</button>
+        <img src={viewingImage.imageUrl || DEFAULT_IMAGE} alt={viewingImage.item}/>
+        <figcaption>{viewingImage.item}</figcaption>
+      </figure>
+    </div>}
+
+    {open && <div className="modal-backdrop" onMouseDown={event => event.target === event.currentTarget && closeModal()}><form ref={draft.formRef} className="modal product-modal" onSubmit={addProduct} onInput={draft.onInput}>
       <button type="button" className="modal-close" onClick={closeModal} aria-label="Close">×</button><span className="eyebrow dark">Inventory</span><h2>Add product</h2><p>Enter the product details. Required fields are marked with an asterisk.</p>
+      <DraftHint hasDraft={draft.hasDraft} imageWarning/>
       <label>Item *<input name="item" required autoFocus placeholder="e.g. Digital jewelry scale"/></label>
       <div className="modal-fields"><label>Price (BD) *<input name="price" type="number" min="0" step="0.001" required value={price} onChange={event => setPrice(event.target.value)}/></label><label>Category *<select name="category" required defaultValue=""><option value="" disabled>Select category</option>{PRODUCT_CATEGORIES.map(category => <option key={category}>{category}</option>)}</select></label></div>
       <label>Supplier (optional)<select name="supplier_id" defaultValue=""><option value="">No supplier</option>{supplierOptions.map(supplier => <option key={supplier.id} value={supplier.id}>{supplier.name}</option>)}</select></label>
       <label>Description (optional)<textarea name="description" placeholder="Add product details, specifications, or notes"/></label>
       <div className="modal-fields"><label>Amount in stock *<input name="stock" type="number" min="0" step="1" required value={stock} onChange={event => setStock(event.target.value)}/></label><label>Total value in stock<input value={money(total)} readOnly aria-label="Total value in stock"/></label></div>
       <label>Image (optional)<input className="file-input" name="image" type="file" accept="image/*"/><small>A default product image is used if no image is selected.</small></label>
-      <div className="modal-actions"><button type="button" className="secondary" onClick={closeModal}>Cancel</button><button className="primary" type="submit" disabled={saving}>{saving ? "Saving…" : "Add product"}</button></div>
+      <div className="modal-actions"><button type="button" className="secondary" onClick={()=>{draft.clearDraft();draft.formRef.current?.reset();setPrice("0");setStock("10");}}>Discard draft</button><button type="button" className="secondary" onClick={()=>{draft.saveDraft();closeModal();}}>Save & close</button><button className="primary" type="submit" disabled={saving}>{saving ? "Saving…" : "Add product"}</button></div>
     </form></div>}
     {editing && <div className="modal-backdrop" onMouseDown={event => event.target === event.currentTarget && setEditing(null)}><form className="modal product-modal" onSubmit={saveProduct}>
       <button type="button" className="modal-close" onClick={() => setEditing(null)} aria-label="Close">×</button><span className="eyebrow dark">Inventory</span><h2>Edit product</h2><p>Update the product details below.</p>

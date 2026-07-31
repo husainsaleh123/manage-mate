@@ -1,4 +1,4 @@
-export type IconName = "dashboard" | "box" | "users" | "supplier" | "order" | "summary" | "reports" | "expense" | "equipment" | "business" | "todo" | "target" | "settings" | "search" | "bell" | "plus" | "menu" | "logout" | "arrow" | "trend" | "dots" | "trash" | "edit";
+export type IconName = "dashboard" | "box" | "users" | "supplier" | "order" | "summary" | "reports" | "expense" | "equipment" | "business" | "todo" | "target" | "settings" | "search" | "bell" | "plus" | "menu" | "logout" | "arrow" | "trend" | "dots" | "trash" | "edit" | "print" | "download" | "close" | "eye" | "eyeOff";
 
 export function Icon({ name, size = 20 }: { name: IconName; size?: number }) {
   const paths: Record<IconName, React.ReactNode> = {
@@ -11,6 +11,11 @@ export function Icon({ name, size = 20 }: { name: IconName; size?: number }) {
     reports: <><path d="M5 3h14a2 2 0 0 1 2 2v16H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2Z"/><path d="M7 8h10M7 12h4M7 16h10M15 11v3M18 10v4"/></>,
     business: <><path d="M3 21h18M5 21V7h14v14M8 7V3h8v4M9 11h2M13 11h2M9 15h2M13 15h2"/></>,
     expense: <><circle cx="12" cy="12" r="9"/><path d="M16 8h-6.5a2.5 2.5 0 0 0 0 5h5a2.5 2.5 0 0 1 0 5H8M12 5v14"/></>,
+    print: <><path d="M6 9V3h12v6M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><path d="M6 14h12v7H6z"/></>,
+    download: <><path d="M12 3v12M7 10l5 5 5-5"/><path d="M5 21h14"/></>,
+    close: <path d="M6 6l12 12M18 6 6 18"/>,
+    eye: <><path d="M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6S2 12 2 12Z"/><circle cx="12" cy="12" r="2.5"/></>,
+    eyeOff: <><path d="m3 3 18 18M10.6 6.2A10.8 10.8 0 0 1 12 6c6.5 0 10 6 10 6a17 17 0 0 1-2.1 2.8M6.6 6.6C3.6 8.4 2 12 2 12s3.5 6 10 6a10 10 0 0 0 4.1-.8M9.9 9.9a3 3 0 0 0 4.2 4.2"/></>,
     equipment: <><path d="M14.7 6.3a4 4 0 0 0-5-5L12 3.6 9.6 6 7.3 3.7a4 4 0 0 0 5 5L4 17l3 3 8.3-8.3a4 4 0 0 0 5-5L18 9l-3-3Z"/></>,
     todo: <><rect x="3" y="3" width="18" height="18" rx="3"/><path d="m7 12 3 3 7-7"/></>,
     target: <><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/><path d="m16 8 5-5M17 3h4v4"/></>,
