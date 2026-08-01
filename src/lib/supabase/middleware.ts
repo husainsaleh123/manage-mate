@@ -14,9 +14,12 @@ export async function updateSession(request: NextRequest) {
       setAll: (items: { name: string; value: string; options: CookieOptions }[]) => { items.forEach(({ name, value }) => request.cookies.set(name, value)); response = NextResponse.next({ request }); items.forEach(({ name, value, options }) => response.cookies.set(name, value, options)); },
     },
   });
-  const { data: { user } } = await supabase.auth.getUser();
+  // Verify the signed access token locally (after the JWKS is cached) instead
+  // of making an Auth API round trip on every in-app navigation.
+  const { data: claimsData } = await supabase.auth.getClaims();
+  const isAuthenticated = Boolean(claimsData?.claims?.sub);
   const isAuthRoute = request.nextUrl.pathname.startsWith("/login") || request.nextUrl.pathname.startsWith("/auth");
-  if (!user && !isAuthRoute) return NextResponse.redirect(new URL("/login", request.url));
-  if (user && request.nextUrl.pathname === "/login") return NextResponse.redirect(new URL("/dashboard", request.url));
+  if (!isAuthenticated && !isAuthRoute) return NextResponse.redirect(new URL("/login", request.url));
+  if (isAuthenticated && request.nextUrl.pathname === "/login") return NextResponse.redirect(new URL("/dashboard", request.url));
   return response;
 }

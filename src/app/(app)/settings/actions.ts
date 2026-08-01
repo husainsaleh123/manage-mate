@@ -40,3 +40,19 @@ export async function changePassword(form: FormData) {
     return { error: error instanceof Error ? error.message : "Password could not be changed." };
   }
 }
+
+export async function changeLoginEmail(form: FormData) {
+  try {
+    const email = String(form.get("login_email") || "").trim().toLowerCase();
+    if (!email || !/^\S+@\S+\.\S+$/.test(email)) throw new Error("Enter a valid login email address.");
+    const supabase = await createClient();
+    const { data: { user }, error: userError } = await supabase.auth.getUser();
+    if (userError || !user) throw new Error("Your session has expired. Sign in again before changing your email.");
+    if (user.email?.toLowerCase() === email) throw new Error("This is already your login email.");
+    const { error } = await supabase.auth.updateUser({ email });
+    if (error) throw error;
+    return { error: null };
+  } catch (error) {
+    return { error: error instanceof Error ? error.message : "Login email could not be changed." };
+  }
+}
